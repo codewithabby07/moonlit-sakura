@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.pyc
+sunlit_sunflower_lavender.py
+sunlit_sunflower_lavender.html
+live_server.py
+preview*.png
