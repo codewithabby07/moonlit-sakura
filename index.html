@@ -22,7 +22,9 @@
     }
     .stage {
       position: relative;
-      height: min(calc(100vh - 56px), 960px);
+      flex: 1 1 auto;
+      min-height: 0;
+      height: min(calc(100dvh - 104px), 920px);
       max-width: 96vw;
       aspect-ratio: 9 / 16;
       background: #000;
@@ -75,9 +77,32 @@
       height: 16px;
       flex-shrink: 0;
     }
+    .dedication {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: rgba(255, 200, 214, 0.08);
+      border: 1px solid rgba(255, 200, 214, 0.22);
+      color: #f6e4ea;
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      text-align: center;
+      max-width: 92vw;
+    }
+    .dedication.visible {
+      display: inline-flex;
+    }
+    .dedication strong {
+      color: #ffc8d6;
+      font-weight: 700;
+    }
   </style>
 </head>
 <body>
+  <div class="dedication" id="dedicationBar" aria-live="polite"></div>
+
   <div class="stage">
     <canvas id="c" width="540" height="960"></canvas>
     <div class="badge" id="badge">loading 0%</div>
@@ -90,6 +115,61 @@
     </svg>
     <span>MADE BY <strong>codwithabby</strong></span>
   </a>
+
+  <script>
+    (() => {
+      const params = new URLSearchParams(window.location.search);
+      const bar = document.getElementById("dedicationBar");
+      const showDedication = (toName, fromName) => {
+        const cleanTo = (toName || "").trim();
+        const cleanFrom = (fromName || "").trim();
+        if (!cleanTo && !cleanFrom) return;
+        bar.textContent = "";
+        if (cleanTo) {
+          const prefix = document.createTextNode("For ");
+          const strongTo = document.createElement("strong");
+          strongTo.textContent = cleanTo;
+          bar.appendChild(prefix);
+          bar.appendChild(strongTo);
+        }
+        if (cleanTo && cleanFrom) {
+          bar.appendChild(document.createTextNode(" · "));
+        }
+        if (cleanFrom) {
+          const fromPrefix = document.createTextNode("From ");
+          const strongFrom = document.createElement("strong");
+          strongFrom.textContent = cleanFrom;
+          bar.appendChild(fromPrefix);
+          bar.appendChild(strongFrom);
+        }
+        bar.classList.add("visible");
+        if (cleanTo) {
+          document.title = `Moonlit Sakura Bouquet — For ${cleanTo}`;
+        }
+      };
+
+      const urlTo = params.get("to") || params.get("receiver");
+      const urlFrom = params.get("from") || params.get("sender");
+      const slug = params.get("slug");
+      if (urlTo || urlFrom) {
+        showDedication(urlTo, urlFrom);
+      } else if (slug) {
+        const sbUrl = "https://jbgygpuoiqgfklqorrns.supabase.co/rest/v1/personalized_links";
+        const sbKey = "sb_publishable_bVu5Htub3D0BrWW4f8yvYA_xPUNMgtQ";
+        fetch(`${sbUrl}?slug=eq.${encodeURIComponent(slug)}&select=sender_name,receiver_name,custom_data&limit=1`, {
+          headers: { apikey: sbKey, Authorization: `Bearer ${sbKey}` }
+        })
+          .then(r => r.ok ? r.json() : [])
+          .then(rows => {
+            const row = rows && rows[0];
+            if (!row) return;
+            const cd = row.custom_data || {};
+            showDedication(cd.receiverName || row.receiver_name, cd.senderName || row.sender_name);
+          })
+          .catch(() => {});
+      }
+    })();
+  </script>
 
   <script>
     (() => {
